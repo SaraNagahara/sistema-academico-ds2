@@ -24,7 +24,7 @@ const AlunoController = {
 
         return res.status(resultado.status).json({
             sucesso: true,
-            aluno: resultado.aluno
+            dados: resultado.aluno
         });
     },
 
