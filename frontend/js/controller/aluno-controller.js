@@ -1,17 +1,37 @@
 const AlunoController = { 
 
+    idEmEdicao: null,
+
 
     async iniciar(){
        AlunoView.iniciar();
 
        AlunoView.configurarFormulario(
-        AlunoController.cadastrar
-    );
+            AlunoController.salvar
+       );
 
-    AlunoView.exibirMensagem(
+        AlunoView.configurarBotaoCancelar(
+            AlunoController.cancelarEdicao
+       );
+
+       AlunoView.configurarAcoesTabela(
+        AlunoController.iniciarEdicao,
+        AlunoController.excluir
+       );
+
+       AlunoView.exibirMensagem(
         "Carregando alunos...",
         "informacao"
-    );
+       );
+
+    //    AlunoView.configurarFormulario(
+    //     AlunoController.cadastrar
+    // );
+
+    // AlunoView.exibirMensagem(
+    //     "Carregando alunos...",
+    //     "informacao"
+    // );
 
     try {
         await AlunoController.atualizarVisualizacao();
@@ -28,7 +48,7 @@ const AlunoController = {
     }
 },
 
-    async cadastrar(evento){
+    async salvar(evento){
         evento.preventDefault();
 
         const dadosInformados = AlunoView.lerDados();
@@ -47,21 +67,38 @@ const AlunoController = {
         }
 
         AlunoView.alterarEstadoFormulario(true);
+        
 
-        AlunoView.exibirMensagem(
-            "Enviando dados para o servidor...",
-            "informacao"
-        );
+        try{
+            let resultado;
 
-        try {
-            const resultado = 
-                await AlunoService.cadastrar(
-                validacao.dados
-            );
+            if(AlunoController.idEmEdicao === null){
+                AlunoView.exibirMensagem(
+                    "Cadastrando aluno...",
+                    "informacao"    
+                );
+
+                resultado = await AlunoService.cadastrar(
+                    validacao.dados
+                );
+            }else{
+                AlunoView.exibirMensagem(
+                    "Atualizando aluno...",
+                    "informacao"    
+                );
+
+                resultado = await AlunoService.atualizar(
+                    AlunoController.idEmEdicao,
+                    validacao.dados
+                );
+            }
 
             await AlunoController.atualizarVisualizacao();
 
+            AlunoController.idEmEdicao = null;
+
             AlunoView.limparFormulario();
+            AlunoView.alterarModoEdicao(false);
 
             AlunoView.exibirMensagem(
                 resultado.mensagem,
@@ -72,8 +109,88 @@ const AlunoController = {
                 erro.message,
                 "erro"
             );
-        } finally {
+        }finally{
             AlunoView.alterarEstadoFormulario(false);
+        }
+    },
+
+    async iniciarEdicao(id){
+        AlunoView.exibirMensagem(
+            "Carregando dados do aluno...",
+            "informacao"
+        );
+
+        try{
+            const aluno = await AlunoService.buscarPorId(id);
+
+            AlunoController.idEmEdicao = id;
+
+            AlunoView.preencherFormulario(aluno);
+
+            AlunoView.alterarModoEdicao(true);
+
+            AlunoView.irParaFormulario();
+
+            AlunoView.exibirMensagem(
+                "Altere os dados e clique em Atualizar aluno.",
+                "sucesso"
+            );
+        }catch(erro){
+            AlunoView.exibirMensagem(
+                erro.message,
+                "erro"
+            );
+        }
+    },
+
+    cancelarEdicao(evento){
+        evento?.preventDefault();
+
+        AlunoController.idEmEdicao = null;
+
+        AlunoView.limparFormulario();
+        AlunoView.alterarModoEdicao(false);
+
+        AlunoView.exibirMensagem(
+            "Edição cancelada.",
+            "informacao"
+        );
+    },
+
+    async excluir(id){
+        const confirmou = AlunoView.confirmarExclusao();
+
+        if(!confirmou){
+            return;
+        }
+
+        AlunoView.exibirMensagem(
+            "Excluindo aluno...",
+            "informacao"
+        );
+
+        try{
+            const resultado = await AlunoService.remover(id);
+
+            if(AlunoController.idEmEdicao === id){
+                AlunoController.idEmEdicao = null;
+
+                AlunoView.limparFormulario();
+                AlunoView.alterarModoEdicao(false);
+
+            }
+
+            await AlunoController.atualizarVisualizacao();
+
+            AlunoView.exibirMensagem(
+                resultado.mensagem,
+                "sucesso"
+            );
+        }catch(erro){
+            AlunoView.exibirMensagem(
+                erro.message,
+                "erro"
+            );
         }
     },
 
@@ -81,10 +198,54 @@ const AlunoController = {
         const alunos = await AlunoService.listar();
 
         AlunoView.exibirLista(alunos);
-
         AlunoView.exibirJson(alunos);
     }
-};
+
+
+
+
+
+
+
+       
+
+//         AlunoView.exibirMensagem(
+//             "Enviando dados para o servidor...",
+//             "informacao"
+//         );
+
+//         try {
+//             const resultado = 
+//                 await AlunoService.cadastrar(
+//                 validacao.dados
+//             );
+
+//             await AlunoController.atualizarVisualizacao();
+
+//             AlunoView.limparFormulario();
+
+//             AlunoView.exibirMensagem(
+//                 resultado.mensagem,
+//                 "sucesso"
+//             );
+//         } catch (erro) {
+//             AlunoView.exibirMensagem(
+//                 erro.message,
+//                 "erro"
+//             );
+//         } finally {
+//             AlunoView.alterarEstadoFormulario(false);
+//         }
+//     },
+
+//     async atualizarVisualizacao(){
+//         const alunos = await AlunoService.listar();
+
+//         AlunoView.exibirLista(alunos);
+
+//         AlunoView.exibirJson(alunos);
+//     }
+// };
 
     //codigo antigo
     // AlunoView.configurarBotaoLimpar(
@@ -147,5 +308,6 @@ const AlunoController = {
     //     AlunoView.exibirJson(textoJson);
     // }
 
+};
 
 AlunoController.iniciar();
